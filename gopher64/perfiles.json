@@ -1,0 +1,102 @@
+{
+  "Sobremesa J1": {
+    "inputs": [
+      [null, null],
+      [null, null],
+      [null, null],
+      [null, null],
+      [{"Key": {"id": 40}}, null],
+      [{"Key": {"id": 26}}, null],
+      [{"Key": {"id": 22}}, null],
+      [{"Key": {"id": 4}}, null],
+      [{"Key": {"id": 21}}, null],
+      [{"Key": {"id": 7}}, null],
+      [{"Key": {"id": 44}}, null],
+      [{"Key": {"id": 9}}, null],
+      [{"Key": {"id": 8}}, null],
+      [{"Key": {"id": 20}}, null],
+      [{"Key": {"id": 79}}, null],
+      [{"Key": {"id": 80}}, null],
+      [{"Key": {"id": 81}}, null],
+      [{"Key": {"id": 82}}, null],
+      [null, null]
+    ],
+    "dinput": false,
+    "deadzone": 5
+  },
+  "Sobremesa J2": {
+    "inputs": [
+      [null, null],
+      [null, null],
+      [null, null],
+      [null, null],
+      [{"Key": {"id": 55}}, null],
+      [{"Key": {"id": 18}}, null],
+      [{"Key": {"id": 17}}, null],
+      [{"Key": {"id": 5}}, null],
+      [{"Key": {"id": 47}}, null],
+      [{"Key": {"id": 16}}, null],
+      [{"Key": {"id": 56}}, null],
+      [{"Key": {"id": 54}}, null],
+      [{"Key": {"id": 19}}, null],
+      [{"Key": {"id": 24}}, null],
+      [{"Key": {"id": 15}}, null],
+      [{"Key": {"id": 13}}, null],
+      [{"Key": {"id": 14}}, null],
+      [{"Key": {"id": 12}}, null],
+      [null, null]
+    ],
+    "dinput": false,
+    "deadzone": 5
+  },
+  "Sobremesa J3": {
+    "inputs": [
+      [null, null],
+      [null, null],
+      [null, null],
+      [null, null],
+      [{"Key": {"id": 42}}, null],
+      [{"Key": {"id": 39}}, null],
+      [{"Key": {"id": 35}}, null],
+      [{"Key": {"id": 34}}, null],
+      [{"Key": {"id": 46}}, null],
+      [{"Key": {"id": 36}}, null],
+      [{"Key": {"id": 43}}, null],
+      [{"Key": {"id": 37}}, null],
+      [{"Key": {"id": 45}}, null],
+      [{"Key": {"id": 38}}, null],
+      [{"Key": {"id": 33}}, null],
+      [{"Key": {"id": 32}}, null],
+      [{"Key": {"id": 31}}, null],
+      [{"Key": {"id": 30}}, null],
+      [null, null]
+    ],
+    "dinput": false,
+    "deadzone": 5
+  },
+  "Sobremesa J4": {
+    "inputs": [
+      [null, null],
+      [null, null],
+      [null, null],
+      [null, null],
+      [{"Key": {"id": 74}}, null],
+      [{"Key": {"id": 52}}, null],
+      [{"Key": {"id": 27}}, null],
+      [{"Key": {"id": 6}}, null],
+      [{"Key": {"id": 49}}, null],
+      [{"Key": {"id": 29}}, null],
+      [{"Key": {"id": 77}}, null],
+      [{"Key": {"id": 28}}, null],
+      [{"Key": {"id": 48}}, null],
+      [{"Key": {"id": 51}}, null],
+      [{"Key": {"id": 11}}, null],
+      [{"Key": {"id": 25}}, null],
+      [{"Key": {"id": 10}}, null],
+      [{"Key": {"id": 23}}, null],
+      [null, null]
+    ],
+    "dinput": false,
+    "deadzone": 5
+  }
+}
