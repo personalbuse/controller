@@ -57,17 +57,22 @@ Abre **☰ → Invitar jugador**. Al abrir el menú se sueltan el joystick y los
 
 ## Personalizar la pantalla
 
-En **☰ → Pantalla**, toca una miniatura para elegir **Glaciar** (inicial), **Arcade**, **Jardín**, **Duna** o **Malva**. El selector **Tema** permite seguir al **Sistema** o fijar **Día** o **Noche**. El navegador recuerda ambas preferencias para esa dirección, incluso si cambias de puesto. El estilo conserva el tamaño y la posición de los controles.
+En **☰ → Pantalla**, toca una miniatura para elegir **Glaciar** (inicial), **Arcade**, **Jardín**, **Duna**, **Malva**, **Minimalista**, **Neón**, **Contraste** u **OLED**. El selector **Tema** permite seguir al **Sistema** o fijar **Día** o **Noche**. El navegador recuerda ambas preferencias para esa dirección, incluso si cambias de puesto. El estilo conserva el tamaño y la posición de los controles.
 
-Gira el teléfono a horizontal y toca **Entrar en pantalla completa**. Para salir, vuelve a **Pantalla** o usa el gesto del navegador. Si el navegador rechaza la solicitud, toca **Volver al mando** para seguir jugando.
+En **☰ → Diseño del mando** puedes activar una paleta de colores propia, cambiar la forma de los botones, ajustar opacidad, grosor de borde y tamaño de letra, ocultar controles que no uses y mostrar en cada botón la tecla real asignada en el perfil. Todo esto se recuerda en el navegador del teléfono.
+
+Gira el teléfono a horizontal y toca **Entrar en pantalla completa**. Para salir, vuelve a **Pantalla** o usa el gesto del navegador. Si el navegador rechaza la solicitud, toca **Volver al mando** para seguir jugando. Desde esa misma pantalla puedes activar **Mantener pantalla encendida** (requiere HTTPS o localhost) y **Bloquear horizontal en pantalla completa** si el navegador lo permite.
 
 ## Ajustar y comprobar los mandos
 
+- En el panel del PC, **Entrada** permite usar el teclado o crear cuatro mandos virtuales independientes (`Sobremesa J1` a `Sobremesa J4`). Si el juego acepta mandos físicos, selecciona uno distinto por jugador dentro del juego. Puede ser necesario volver a abrirlo después de cambiar el tipo de entrada.
+- **Protección de toques** mantiene las pulsaciones y las sueltas rápidas durante un mínimo de 25 ms por defecto para que un juego que lee el teclado o mando una vez por fotograma pueda detectarlas. La primera pulsación y el movimiento empiezan inmediatamente. Puedes usar 0 ms para entrada directa o aumentar a 35 ms para juegos que leen a 30 fotogramas por segundo.
 - Arrastra el joystick con un pulgar para moverte en ocho direcciones. Al soltarlo o volver al centro se detiene el movimiento. Puedes mantener un botón de acción con el otro pulgar. Los rellenos muestran el estado de cada control. Para probar los cuatro puestos, configura cuatro jugadores y mantén la diagonal de J1 mientras J2–J4 pulsan y sueltan sus botones.
-- Con una tecla mantenida, corta el Wi-Fi de ese teléfono. El servicio la libera al cerrar la conexión o al pasar cinco segundos sin recibir mensajes. Si otro jugador mantiene la misma tecla, seguirá pulsada hasta que también la suelte.
+- Con una tecla mantenida, corta el Wi-Fi de ese teléfono. El servicio la libera al cerrar la conexión o al pasar cinco segundos sin recibir mensajes. En modo teclado, si otro jugador tiene asignada la misma tecla y la mantiene, las pulsaciones se fusionan. Asigna teclas distintas a cada jugador o utiliza mandos independientes.
 - Abre **☰ → Editar distribución** en un teléfono. Arrastra el joystick o un botón para moverlo y usa ↘ para cambiar su tamaño. **Restaurar distribución** recupera el diseño inicial en el editor. **Guardar** aplica los cambios al puesto y perfil actuales. **Cancelar** recupera el último diseño guardado.
+- En **☰ → Ajustes de juego** hay diseños predefinidos (**Clásico**, **Compacto**, **Pulgares** y **Zurdo**) y una escala general. También puedes regular la zona muerta y las diagonales del joystick, activar el joystick flotante, ampliar el área táctil, cambiar de botón al deslizar el dedo, vibrar al pulsar y elegir qué botones usan turbo y a qué velocidad. Cada botón turbo comienza su propio ciclo al tocarlo.
 - Conecta otro teléfono al mismo puesto para comprobar su distribución. Los perfiles se guardan en `~/.config/sobremesa/profiles.json` o bajo `XDG_CONFIG_HOME`.
-- Desde **☰ → Medir latencia**, juega durante un minuto y vuelve al menú. El resultado incluye el percentil 95 de los tiempos de ida y vuelta, el número de confirmaciones y el porcentaje de eventos confirmados en menos de 50 ms. El servidor confirma después de sincronizar los eventos con el teclado virtual. El objetivo en la Wi-Fi familiar es al menos el 95 % por debajo de 50 ms.
+- Desde **☰ → Medir latencia**, juega durante un minuto y vuelve al menú. El resultado incluye el percentil 95 de los tiempos de ida y vuelta, el número de confirmaciones y el porcentaje de eventos confirmados en menos de 50 ms. Mide el tiempo de comunicación y procesamiento del servidor. Los toques protegidos pueden necesitar esperar a que termine la pulsación anterior. El objetivo en la Wi-Fi familiar es al menos el 95 % por debajo de 50 ms.
 
 ## Desarrollo
 

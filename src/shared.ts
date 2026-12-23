@@ -23,6 +23,20 @@ export const names: Record<string, string> = {
 };
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+export function shortKey(key: string) {
+  if (key === "ShiftLeft" || key === "ShiftRight") return "⇧";
+  return key
+    .replace(/^Key|^Digit/, "")
+    .replace("ArrowUp", "↑")
+    .replace("ArrowDown", "↓")
+    .replace("ArrowLeft", "←")
+    .replace("ArrowRight", "→")
+    .replace("Space", "␣")
+    .replace("Enter", "↵")
+    .replace("Backspace", "⌫")
+    .replace("Tab", "⇥")
+    .replace("Escape", "Esc");
+}
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text = "",

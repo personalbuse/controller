@@ -1,6 +1,7 @@
 import base64
 import os
 import tempfile
+import time
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
@@ -16,10 +17,16 @@ ORIGIN = {"origin": "http://localhost:8080"}
 class Keyboard:
     def __init__(self):
         self.events = []
+        self.timed_events = []
     def emit(self, events):
         self.events.extend(events)
+        self.timed_events.extend((key, down, time.monotonic()) for key, down in events)
     def close(self):
         pass
+
+class Gamepads(Keyboard):
+    def emit(self, slot, events):
+        self.events.extend((slot, key, down) for key, down in events)
 
 class SessionTest(unittest.TestCase):
     def setUp(self):
@@ -27,11 +34,14 @@ class SessionTest(unittest.TestCase):
         folder = self.stack.enter_context(tempfile.TemporaryDirectory())
         self.path = Path(folder) / "profiles.json"
         self.keyboard = Keyboard()
+        self.gamepads = Gamepads()
         self.stack.enter_context(patch.dict(os.environ, MANDOS_IP="192.168.1.9"))
         self.client = self.stack.enter_context(TestClient(
-            create_app(self.path, lambda: self.keyboard), base_url="http://localhost:8080",
+            create_app(self.path, lambda: self.keyboard, lambda: self.gamepads), base_url="http://localhost:8080",
             client=("127.0.0.1", 9000)))
         self.codes = self.client.get("/api/host").json()["codes"]
+        # Existing tests assert the exact unfiltered sequence.
+        self.command("hold_ms", 0)
 
     def connect(self, idx, stack=None):
         socket = (stack or self.stack).enter_context(self.client.websocket_connect(
@@ -61,6 +71,49 @@ class SessionTest(unittest.TestCase):
                 self.press(peer)
         self.assertEqual(self.keyboard.events,
                          [("KeyA", True),("KeyA", False),("KeyB", True),("KeyB", False)]*10)
+
+    def test_rapid_taps_and_direction_switch(self):
+        self.command("hold_ms", 35)
+        self.command("count", 4)
+        peers = [self.connect(i) for i in range(4)]
+        self.press(peers[0], "up")
+        self.press(peers[0], "down")
+        self.assertEqual(self.keyboard.events[:3], [
+            ("ArrowUp", True), ("ArrowUp", False), ("ArrowDown", True)])
+        for _ in range(3):
+            for peer in peers:
+                socket, rev = peer
+                socket.send_json(dict(type="input", rev=rev, controls=["A"], id=1))
+                socket.send_json(dict(type="input", rev=rev, controls=[], id=2))
+            for socket, _ in peers:
+                self.assertEqual(socket.receive_json()["id"], 1)
+                self.assertEqual(socket.receive_json()["id"], 2)
+        time.sleep(.35)
+        for key in ("KeyA", "KeyB", "Digit5", "KeyC"):
+            self.assertEqual([down for k, down in self.keyboard.events if k == key],
+                             [True, False] * 3)
+            times = [at for k, _, at in self.keyboard.timed_events if k == key]
+            self.assertTrue(all(b - a >= .030 for a, b in zip(times, times[1:])))
+
+    def test_independent_gamepads_and_cancel_queued_taps(self):
+        self.command("output", "gamepad")
+        self.command("hold_ms", 50)
+        p1, p2 = self.connect(0), self.connect(1)
+        self.press(p1, "up", "right", "A")
+        self.press(p2, "A")
+        self.press(p2)
+        self.press(p2, "A")
+        p2[0].send_json(dict(type="release", rev=p2[1]))
+        self.message(p2, "sync")
+        time.sleep(.15)
+        self.assertEqual(self.gamepads.events, [
+            (0, "A", True), (0, "right", True), (0, "up", True),
+            (1, "A", True), (1, "A", False)])
+        self.command("pause", True)
+        self.assertEqual(self.gamepads.events[-3:], [
+            (0, "A", False), (0, "right", False), (0, "up", False)])
+        self.assertEqual(self.client.get("/api/host").json()["output"], "gamepad")
+        self.assertEqual(self.keyboard.events, [])
 
     def test_diagonal_and_disconnect_with_shared_key(self):
         self.command("count", 4)
@@ -105,6 +158,15 @@ class SessionTest(unittest.TestCase):
             slot=restarted.get("/api/host").json()["slots"][0]
             self.assertEqual(slot["keys"]["A"],"KeyG")
             self.assertEqual(slot["layout"],layout)
+
+    def test_state_keys_and_direct_layout_preset(self):
+        peer = self.connect(0)
+        self.assertEqual(self.message(peer, "sync")["keys"]["A"], "KeyA")
+        layout = {"pad": [20, 55, 42], "A": [88, 55, 15]}
+        reply = self.message(peer, "layout", layout=layout)
+        self.assertEqual(reply["layout"], layout)
+        with TestClient(create_app(self.path, Keyboard), base_url="http://localhost:8080", client=("127.0.0.1", 9003)) as restarted:
+            self.assertEqual(restarted.get("/api/host").json()["slots"][0]["layout"], layout)
 
     def test_silent_phone_times_out_and_releases_keys(self):
         peer = self.connect(0)

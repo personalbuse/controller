@@ -1,6 +1,16 @@
 import { $, button } from "./shared";
 
-const styles = ["Glaciar", "Arcade", "Jardín", "Duna", "Malva"];
+const styles = [
+  "Glaciar",
+  "Arcade",
+  "Jardín",
+  "Duna",
+  "Malva",
+  "Minimalista",
+  "Neón",
+  "Contraste",
+  "OLED",
+];
 
 export function display(onResize: () => void) {
   const choices = styles.map((name) => {

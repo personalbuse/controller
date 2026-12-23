@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketState
 
-from game import CONTROLS, KEYS, Inputs, LinuxKeyboard, Store, profile, valid_layout
+from game import CONTROLS, KEYS, Inputs, LinuxGamepads, LinuxKeyboard, Store, profile, valid_layout
 
 ROOT = Path(__file__).resolve().parent
 LOCAL = {"localhost", "127.0.0.1", "::1"}
@@ -40,24 +40,33 @@ def host_only(req):
     if req.method == "POST" and req.headers.get("origin") != str(req.base_url).rstrip("/"):
         raise HTTPException(403, "Origen incorrecto.")
 
-def create_app(path=None, keyboard_factory=LinuxKeyboard):
+def create_app(path=None, keyboard_factory=LinuxKeyboard, gamepad_factory=LinuxGamepads):
+    def open_device(output):
+        return gamepad_factory() if output == "gamepad" else keyboard_factory()
+
     @asynccontextmanager
     async def lifespan(app):
         nonlocal store, inputs, problem, address
         store = Store(path or Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config")) / "sobremesa/profiles.json")
         address = lan_address()
         try:
-            keyboard = keyboard_factory()
+            device = open_device(store.output)
         except (ImportError, OSError) as exc:
-            keyboard = None
-            problem = "Teclado inactivo. Comprueba python-evdev y el acceso a /dev/uinput."
+            device = None
+            problem = "Entrada virtual inactiva. Comprueba python-evdev y el acceso a /dev/uinput."
             logging.warning("%s %s", problem, exc)
-        inputs = Inputs(keyboard)
+        inputs = Inputs(device, store.output, store.hold_ms)
+        url = f"http://{address}:{os.getenv('PORT', '8080')}/play"
+        print(
+            f"\nJugador 1 (J1) · Código: {codes[0]}\n"
+            f"Dirección: {url}\n"
+            f"Conexión directa: {url}#{codes[0]}\n",
+            flush=True,
+        )
         try:
             yield
         finally:
-            if keyboard:
-                keyboard.close()
+            inputs.close()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
     store = inputs = None
@@ -69,7 +78,7 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
 
     def invalidate(slots):
         for i in slots:
-            inputs.set(i, set())
+            inputs.release(i)
             revisions[i] += 1
             editing.discard(i)
 
@@ -78,7 +87,8 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
 
     def state(i):
         return dict(type="state", slot=i+1, profile=store.data["active"], layout=store.slots[i]["layout"],
-                    count=store.data["count"], free=free_slots(),
+                    keys=dict(store.slots[i]["keys"]), count=store.data["count"], free=free_slots(),
+                    output=store.output, hold_ms=store.hold_ms,
                     rev=revisions[i], editing=i in editing, paused=paused, problem=problem)
 
     def link(req):
@@ -112,7 +122,8 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
         host_only(req)
         return dict(active=store.data["active"], profiles=list(store.data["profiles"]), count=store.data["count"],
                     slots=store.slots, connected=[i in peers for i in range(4)], codes=codes,
-                    address=link(req), paused=paused, problem=problem)
+                    address=link(req), paused=paused, problem=problem,
+                    output=store.output, hold_ms=store.hold_ms)
 
     @app.get("/api/qr/{slot}")
     async def qr(slot: int, req: Request):
@@ -124,12 +135,31 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
 
     @app.post("/api/host")
     async def change(req: Request, cmd: dict):
-        nonlocal paused
+        nonlocal paused, inputs, problem
         host_only(req)
         action, value = cmd.get("action"), cmd.get("value")
         if action == "pause" and type(value) is bool:
             paused = value
             invalidate(range(4))
+        elif action == "hold_ms" and type(value) is int and 0 <= value <= 80:
+            store.change(lambda d: d.update(hold_ms=value))
+            invalidate(range(4))
+            inputs.hold_ms = value
+        elif action == "output" and value in ("keyboard", "gamepad"):
+            if value != store.output or not inputs.device:
+                try:
+                    device = open_device(value)
+                except (ImportError, OSError) as exc:
+                    raise HTTPException(503, f"No se pudo activar la entrada virtual: {exc}") from exc
+                try:
+                    store.change(lambda d: d.update(output=value))
+                except OSError:
+                    device.close()
+                    raise
+                invalidate(range(4))
+                inputs.close()
+                inputs = Inputs(device, value, store.hold_ms)
+                problem = ""
         elif action == "count" and type(value) is int and 1 <= value <= 4:
             store.change(lambda d: d.update(count=value))
             invalidate(range(value, 4))
@@ -179,7 +209,8 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
             peers[i] = sock
             await sock.send_json(state(i))
             while True:
-                msg = await asyncio.wait_for(sock.receive_json(), 5)
+                async with asyncio.timeout(5):
+                    msg = await sock.receive_json()
                 if not isinstance(msg, dict):
                     raise ValueError()
                 kind = msg.get("type")
@@ -189,17 +220,29 @@ def create_app(path=None, keyboard_factory=LinuxKeyboard):
                     await sock.send_json(state(i))
                 elif kind == "invite":
                     await sock.send_json(invite(sock, i, msg))
+                elif kind == "release":
+                    inputs.release(i)
                 elif kind == "input":
                     controls = msg.get("controls")
                     if not isinstance(controls, list) or len(controls)>14 or any(k not in CONTROLS for k in controls):
                         raise ValueError()
-                    if not paused and i not in editing and inputs.keyboard:
-                        inputs.set(i, {store.slots[i]["keys"][k] for k in controls})
-                        await sock.send_json({"type":"ack", "id":msg.get("id")})
+                    if not paused and i not in editing and inputs.device:
+                        if inputs.output == "gamepad":
+                            inputs.set(i, set(controls), CONTROLS[:4])
+                        else:
+                            keys = store.slots[i]["keys"]
+                            inputs.set(i, {keys[k] for k in controls}, {keys[k] for k in CONTROLS[:4]})
+                        if "id" in msg:
+                            await sock.send_json({"type":"ack", "id":msg["id"]})
                     else:
                         await sock.send_json(state(i))
-                elif kind in ("edit", "cancel", "save"):
-                    if kind == "save":
+                elif kind in ("edit", "cancel", "save", "layout"):
+                    if kind == "layout":
+                        layout = msg.get("layout")
+                        if not valid_layout(layout):
+                            raise ValueError()
+                        store.change(lambda d: d["profiles"][d["active"]][i].update(layout=layout))
+                    elif kind == "save":
                         layout = msg.get("layout")
                         if i not in editing or not valid_layout(layout):
                             raise ValueError()
@@ -231,4 +274,4 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8080")),
-                proxy_headers=False, ws_max_size=4096)
+                proxy_headers=False, ws_max_size=4096, ws_per_message_deflate=False)
